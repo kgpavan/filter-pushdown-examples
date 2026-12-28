@@ -1,5 +1,19 @@
 plugins {
     id 'scala'
+    id 'application'
+}
+
+application {
+    mainClass = 'examples.Demo'
+    applicationDefaultJvmArgs = [
+        '--add-opens=java.base/java.nio=ALL-UNNAMED',
+        '--add-opens=java.base/sun.nio.ch=ALL-UNNAMED',
+        '--add-opens=java.base/java.lang=ALL-UNNAMED',
+        '--add-opens=java.base/java.lang.invoke=ALL-UNNAMED',
+        '--add-opens=java.base/java.util=ALL-UNNAMED',
+        '--add-opens=java.base/java.util.regex=ALL-UNNAMED',
+        '--add-opens=java.base/java.io=ALL-UNNAMED'
+    ]
 }
 
 repositories {
@@ -7,7 +21,7 @@ repositories {
 }
 
 dependencies {
-    compile 'org.scala-lang:scala-library:2.12.11'
-    compile 'org.apache.spark:spark-core_2.12:3.0.1'
-    compile 'org.apache.spark:spark-sql_2.12:3.0.1'
+    implementation 'org.scala-lang:scala-library:2.12.18'
+    implementation 'org.apache.spark:spark-core_2.12:3.0.1'
+    implementation 'org.apache.spark:spark-sql_2.12:3.0.1'
 }

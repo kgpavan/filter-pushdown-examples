@@ -44,11 +44,37 @@ class MyBaseRelation(val sparkSession: SparkSession) extends BaseRelation with P
   def passFilters(row: Row, filters: Array[Filter]): Boolean = {
     for (filter <- filters) {
       filter match {
+        case And(left, right) =>
+          if (!passFilters(row, Array(left)) || !passFilters(row, Array(right))) return false
+        case Or(left, right) =>
+          if (!passFilters(row, Array(left)) && !passFilters(row, Array(right))) return false
+        case Not(child) =>
+          if (passFilters(row, Array(child))) return false
         case IsNotNull(x) =>
-          if (row.get(schema.fieldIndex(x)) == null) return false
+          val index = schema.fieldIndex(x)
+          if (index == -1 || row.get(index) == null) return false
+        case IsNull(x) =>
+          val index = schema.fieldIndex(x)
+          if (index == -1 || row.get(index) != null) return false
         case EqualTo(attribute, value) =>
           val index = schema.fieldIndex(attribute)
-          if (index == -1 || !row.get(index).equals(value)) return false
+          if (index == -1) return false
+          val actual = row.get(index)
+          if (actual != null && value != null) {
+            if (!actual.equals(value)) return false
+          } else if (actual != value) return false
+        case EqualNullSafe(attribute, value) =>
+          val index = schema.fieldIndex(attribute)
+          if (index == -1) return false
+          val actual = row.get(index)
+          if (actual != null && value != null) {
+            if (!actual.equals(value)) return false
+          } else if (actual != value) return false
+        case In(attribute, values) =>
+          val index = schema.fieldIndex(attribute)
+          if (index == -1) return false
+          val actual = row.get(index)
+          if (!values.exists(value => if (actual == null) value == null else actual.equals(value))) return false
 
         case LessThanOrEqual(attribute, value) =>
           if (!checkInequality(row, attribute, value, (a: Double, b: Double) => a <= b)) return false
@@ -67,6 +93,7 @@ class MyBaseRelation(val sparkSession: SparkSession) extends BaseRelation with P
 
   def checkInequality(row: Row, attribute: String, value: Any, comparison: (Double, Double) => Boolean): Boolean = {
     val index = schema.fieldIndex(attribute)
+    if (index == -1 || row.get(index) == null) return false
     val doubleVal = schema.fields(index).dataType match {
       case _: IntegerType => row.get(index).asInstanceOf[Integer].doubleValue()
       case _: DoubleType => row.get(index).asInstanceOf[Double]
